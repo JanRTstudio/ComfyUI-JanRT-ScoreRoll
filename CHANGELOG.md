@@ -1,6 +1,10 @@
 # Changelog
 
-## v0.1.0 (unreleased)
+## v0.1.1
+
+- **Lyrics under the notes they are sung on.** A section's words start on its pickup when the singer comes in before the `% section` mark, a note held across the mark keeps its word, and each lyric line starts on a new phrase, so one syllable too many no longer pushes the rest of the verse a note late. On a 120 s song the chorus showed verse words over its pickup, and the end of verse 2 had no words; now every line starts on the phrase it is sung on (checked against the sung words, `tests/check_lyrics.mjs`).
+
+## v0.1.0
 
 First release, from the JanRT Studio video on ACE Music in ComfyUI:
 

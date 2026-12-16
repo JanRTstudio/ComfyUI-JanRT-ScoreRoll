@@ -261,6 +261,27 @@
     return parts.filter(Boolean);
   }
 
+  // The plan's "% section" markers don't always fall where the sung section starts: a pickup bar written before
+  // "% chorus" is sung with the chorus's first words, and a section's held last word can come after the next marker
+  // (2026-12-16, checked with Whisper: tests/lyrics_pickup.json). So each boundary moves to a phrase boundary. A phrase
+  // is vocal notes with no rest between them. One that crosses a marker and sings a note after it goes to the next
+  // section if at most one bar of it lies before the marker (a pickup); otherwise it stays where it started (a tail).
+  function sungBounds(score, notes, secs) {
+    const phrases = [];
+    notes.forEach((n, i) => {
+      const p = phrases[phrases.length - 1];
+      if (!p || n.t > p.end + 1e-6) phrases.push({ t: n.t, end: n.t + n.d, last: n.t });
+      else { p.end = Math.max(p.end, n.t + n.d); p.last = n.t; }
+    });
+    const starts = secs.map(s => s.t);
+    for (let j = 1; j < secs.length; j++) {
+      const B = secs[j].t;
+      const p = phrases.find(q => q.t < B - 1e-6 && q.end > B + 1e-6);
+      if (p) starts[j] = p.last >= B - 1e-6 && B - p.t <= score.barQ + 1e-6 ? p.t : p.end;
+    }
+    return secs.map((s, j) => ({ name: s.name, t: starts[j], end: j + 1 < secs.length ? starts[j + 1] : Infinity }));
+  }
+
   // Lyric syllables onto vocal note onsets, section by section, in order (approximate: the model may sing otherwise).
   function attachLyrics(score, text) {
     const vocalName = score.order.find(n => /voc/i.test(n)) || score.order[0];
@@ -268,22 +289,54 @@
     notes.forEach(n => { n.syl = null; });
     const lyr = lyricSections(text);
     if (!lyr.length || !notes.length) return;
-    const secs = score.sections.length ? score.sections : [{ t: 0, end: score.total, name: '' }];
+    const secs = score.sections.length ? sungBounds(score, notes, score.sections) : [{ t: 0, end: score.total, name: '' }];
     const sung = secs.filter(s => notes.some(n => n.t >= s.t - 1e-6 && n.t < s.end - 1e-6));
     sung.forEach((s, j) => {
       const L = lyr[j];
       if (!L) return;
-      const syl = [];
-      for (const line of L.lines) {
-        const words = line.split(/\s+/).filter(Boolean);
-        words.forEach((wd, wi) => {
+      const lines = L.lines.map(line => {
+        const syl = [];
+        line.split(/\s+/).filter(Boolean).forEach((wd, wi) => {
           const parts = syllables(wd);
           parts.forEach((p, pi) => syl.push({ text: p + (pi < parts.length - 1 ? '-' : ''), lineStart: wi === 0 && pi === 0 }));
         });
-      }
+        return syl;
+      }).filter(l => l.length);
       const ns = notes.filter(n => n.t >= s.t - 1e-6 && n.t < s.end - 1e-6);
-      ns.forEach((n, i) => { n.syl = syl[i] || null; });
+      fitLines(lines, ns);
     });
+  }
+
+  // A sung line starts on a new phrase (2026-12-16: in order, one extra syllable pushed every later word a note off).
+  // Lines go onto runs of phrases (no rest inside a phrase): one line over one or more phrases, or several short lines
+  // in one phrase, whichever best matches syllables to notes (DP over the section). Inside a run, syllables go in order.
+  function fitLines(lines, ns) {
+    const ph = [];
+    ns.forEach((n, i) => { if (!i || n.t > ns[i - 1].t + ns[i - 1].d + 1e-6) ph.push([]); ph[ph.length - 1].push(n); });
+    const K = lines.length, M = ph.length;
+    if (!K || !M) return;
+    const sylN = [0], noteN = [0];
+    lines.forEach(l => sylN.push(sylN[sylN.length - 1] + l.length));
+    ph.forEach(p => noteN.push(noteN[noteN.length - 1] + p.length));
+    const cost = Array.from({ length: K + 1 }, () => new Array(M + 1).fill(Infinity));
+    const from = Array.from({ length: K + 1 }, () => new Array(M + 1).fill(null));
+    cost[0][0] = 0;
+    for (let i = 0; i <= K; i++) for (let m = 0; m <= M; m++) {
+      if (!isFinite(cost[i][m])) continue;
+      const step = (i2, m2) => {
+        const c = cost[i][m] + Math.abs((sylN[i2] - sylN[i]) - (noteN[m2] - noteN[m]));
+        if (c < cost[i2][m2]) { cost[i2][m2] = c; from[i2][m2] = [i, m]; }
+      };
+      if (i < K) for (let m2 = m + 1; m2 <= M; m2++) step(i + 1, m2);      // one line over phrases m..m2
+      if (m < M) for (let i2 = i + 2; i2 <= K; i2++) step(i2, m + 1);      // several lines in one phrase
+      if (i < K && m === M) step(i + 1, M);                                 // more lines than phrases left: unsung
+    }
+    for (let i = K, m = M; i > 0 || m > 0;) {
+      const [i0, m0] = from[i][m];
+      const syl = lines.slice(i0, i).flat(), nts = ph.slice(m0, m).flat();
+      nts.forEach((n, k) => { n.syl = syl[k] || null; });
+      i = i0; m = m0;
+    }
   }
 
   // ---------------------------------------------------------------- preview synth (light, scheduled ahead)

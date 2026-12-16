@@ -16,10 +16,10 @@ Made on ComfyUI v0.49 (ACE Music Flash needs v0.49 or newer). Update ComfyUI fir
 
 ```
 cd ComfyUI/custom_nodes
-git clone --branch v0.1.0 https://github.com/JanRTstudio/ComfyUI-JanRT-ScoreRoll
+git clone --branch v0.1.1 https://github.com/JanRTstudio/ComfyUI-JanRT-ScoreRoll
 ```
 
-No git? On this page, **Releases > v0.1.0 > Source code (zip)**, and unzip it into `ComfyUI/custom_nodes`. Restart ComfyUI: the node is under **JanRT/audio**.
+No git? On this page, **Releases > v0.1.1 > Source code (zip)**, and unzip it into `ComfyUI/custom_nodes`. Restart ComfyUI: the node is under **JanRT/audio**.
 
 ## Use it
 
