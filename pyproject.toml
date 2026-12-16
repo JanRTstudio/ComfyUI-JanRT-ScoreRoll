@@ -1,0 +1,9 @@
+[project]
+name = "comfyui-janrt-scoreroll"
+description = "Score Roll for ACE Music in ComfyUI: see and hear the score as a piano roll, change key, tempo, minor/major per section and single notes before the song is made. Small, offline, pinned."
+version = "0.1.0"
+license = { file = "LICENSE" }
+dependencies = []
+
+[project.urls]
+Repository = "https://github.com/JanRTstudio/ComfyUI-JanRT-ScoreRoll"
