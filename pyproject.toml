@@ -1,7 +1,7 @@
 [project]
 name = "comfyui-janrt-scoreroll"
-description = "Score Roll for ACE Music in ComfyUI: see and hear the score as a piano roll, change key, tempo, minor/major per section and single notes before the song is made. Small, offline, pinned."
-version = "0.1.1"
+description = "Score Roll for ACE Music in ComfyUI: see and hear the score as a piano roll, change key, tempo, minor/major per section and single notes before the song is made. Render with YuE2 plays ACE's music codes with YuE2's sound model. Small, offline, pinned."
+version = "0.2.0"
 license = { file = "LICENSE" }
 dependencies = []
 

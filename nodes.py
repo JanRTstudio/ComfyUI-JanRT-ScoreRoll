@@ -11,6 +11,7 @@ import folder_paths
 from server import PromptServer
 
 from .abc_tools import apply_edits, edit_plan, score_info
+from .yue2_render import JanRTRenderWithYuE2
 
 LOG = "[JanRT ScoreRoll]"
 
@@ -108,5 +109,5 @@ async def _align(request):
         return web.json_response({"error": str(e)}, status=400)
 
 
-NODE_CLASS_MAPPINGS = {"JanRTScoreRoll": JanRTScoreRoll}
-NODE_DISPLAY_NAME_MAPPINGS = {"JanRTScoreRoll": "Score Roll (ACE Music)"}
+NODE_CLASS_MAPPINGS = {"JanRTScoreRoll": JanRTScoreRoll, "JanRTRenderWithYuE2": JanRTRenderWithYuE2}
+NODE_DISPLAY_NAME_MAPPINGS = {"JanRTScoreRoll": "Score Roll (ACE Music)", "JanRTRenderWithYuE2": "Render with YuE2 (ACE Music codes)"}
